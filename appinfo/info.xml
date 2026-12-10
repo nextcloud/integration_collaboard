@@ -19,6 +19,7 @@
 	<screenshot>https://github.com/julien-nc/integration_collaboard/raw/main/img/screenshot2.jpg</screenshot>
 	<screenshot>https://github.com/julien-nc/integration_collaboard/raw/main/img/screenshot3.jpg</screenshot>
 	<dependencies>
+		<php min-version="8.1"/>
 		<nextcloud min-version="25" max-version="30"/>
 	</dependencies>
 	<settings>

@@ -14,12 +14,14 @@ namespace OCA\Collaboard\Controller;
 
 use DateTime;
 use OCA\Collaboard\AppInfo\Application;
+use OCA\Collaboard\AuditLog\Operation;
 use OCA\Collaboard\Service\CollaboardAPIService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\RedirectResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IConfig;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -44,7 +46,8 @@ class ConfigController extends Controller {
 		IInitialState $initialStateService,
 		CollaboardAPIService $collaboardAPIService,
 		?string $userId,
-		LoggerInterface $logger
+		LoggerInterface $logger,
+		private IEventDispatcher $eventDispatcher,
 	) {
 		parent::__construct($appName, $request);
 		$this->config = $config;
@@ -105,6 +108,10 @@ class ConfigController extends Controller {
 				$this->config->deleteUserValue($this->userId, Application::APP_ID, 'user_displayname');
 				$result['user_id'] = '';
 				$result['user_name'] = '';
+				$this->eventDispatcher->dispatchTyped(Operation::AccountDisconnected->event(
+					'Collaboard account of user %s was disconnected',
+					['userId' => $this->userId],
+				));
 			}
 			// if the token is set, cleanup refresh token and expiration date
 			$this->config->deleteUserValue($this->userId, Application::APP_ID, 'refresh_token');
@@ -133,6 +140,12 @@ class ConfigController extends Controller {
 
 		foreach ($values as $key => $value) {
 			$this->config->setAppValue(Application::APP_ID, $key, $value);
+		}
+		if ($values !== []) {
+			$this->eventDispatcher->dispatchTyped(Operation::AdminConfigUpdated->event(
+				'Collaboard admin settings were changed: %s',
+				['changedKeys' => implode(', ', array_keys($values))],
+			));
 		}
 		return new DataResponse(1);
 	}
@@ -200,6 +213,10 @@ class ConfigController extends Controller {
 				$this->config->setUserValue($this->userId, Application::APP_ID, 'refresh_token', $refreshToken);
 
 				$userInfo = $this->storeUserInfo();
+				$this->eventDispatcher->dispatchTyped(Operation::AccountConnected->event(
+					'Collaboard account %s was connected for user %s',
+					['externalUserName' => $userInfo['user_name'], 'userId' => $this->userId],
+				));
 				$usePopup = $this->config->getAppValue(Application::APP_ID, 'use_popup', '0') === '1';
 				if ($usePopup) {
 					return new RedirectResponse(

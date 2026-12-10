@@ -17,6 +17,16 @@ for users who didn't configure a Collaboard account.
 
 You can set a default Collaboard server address in the the "Connected accounts" admin settings section.
 
+## Audit log
+
+With the Auditing / Logging app (`admin_audit`) enabled, these actions are written to the audit log. On Nextcloud 36 and later each entry also carries its operation id.
+
+| Operation | Logged when |
+| --- | --- |
+| `integration_collaboard.account.connected` | A user connects their Collaboard account via OAuth (the Collaboard user name is logged, never a token) |
+| `integration_collaboard.account.disconnected` | A user disconnects their Collaboard account |
+| `integration_collaboard.admin_config.updated` | An admin changes Collaboard settings (only the setting names are logged) |
+
 ## 🛠️ State of maintenance
 
 While there are some things that could be done to further improve this app, the app is currently maintained with **limited effort**. This means:
